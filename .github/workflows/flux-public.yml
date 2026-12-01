@@ -1,0 +1,46 @@
+name: Flux DGAFP public
+
+on:
+  schedule:
+    - cron: '24 11 * * 1'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/flux-public.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: flux-dgafp-public
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: ${{ github.repository_id == '1479661122' && !github.event.repository.private && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Lire le code du dépôt public
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - name: Produire le flux validé
+        run: python3 snapshot.py
+      - name: Publier l’instantané
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -eu
+          tag=flux-public
+          asset=csp-jobs.json.gz
+          if gh release view "$tag" > /dev/null 2>&1; then
+            gh release upload "$tag" "$asset" --clobber
+          else
+            gh release create "$tag" "$asset" --target "$GITHUB_SHA" --latest=false \
+              --title "Instantané public des offres DGAFP" \
+              --notes "Direction générale de l’administration et de la fonction publique (DGAFP), Licence Ouverte 2.0. Source et date de la ressource dans l’instantané. https://www.data.gouv.fr/datasets/les-offres-diffusees-sur-choisir-le-service-public"
+          fi
