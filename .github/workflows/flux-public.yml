@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   publish:
-    if: ${{ github.repository_id == '1479661122' && !github.event.repository.private && github.ref == 'refs/heads/main' }}
+    if: ${{ github.repository_id == '1479661122' && toJSON(github.event.repository.private) == 'false' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
